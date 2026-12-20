@@ -14,11 +14,19 @@ import { safeSendToRenderer } from '@main/utils/safeWebContentsSend';
 import { getErrorMessage } from '@shared/utils/errorHandling';
 import { createLogger } from '@shared/utils/logger';
 import { isVersionOlder, normalizeVersion } from '@shared/utils/version';
-import electronUpdater from 'electron-updater';
-
-const { autoUpdater } = electronUpdater;
-
 import { app, net } from 'electron';
+
+// Lazy-load electron-updater to avoid crash on Node 24 where
+// autoUpdater accesses app.getVersion() at module evaluation time.
+let _autoUpdater: typeof import('electron-updater').autoUpdater | null = null;
+function getAutoUpdater(): typeof import('electron-updater').autoUpdater {
+  if (!_autoUpdater) {
+    // eslint-disable-next-line @typescript-eslint/no-require-imports
+    const electronUpdater = require('electron-updater') as typeof import('electron-updater');
+    _autoUpdater = electronUpdater.autoUpdater;
+  }
+  return _autoUpdater;
+}
 
 import type { UpdaterStatus } from '@shared/types';
 import type { BrowserWindow } from 'electron';
@@ -68,8 +76,9 @@ export class UpdaterService {
   private downloadedVersion: string | null = null;
 
   constructor() {
-    autoUpdater.autoDownload = false;
-    autoUpdater.autoInstallOnAppQuit = true;
+    const au = getAutoUpdater();
+    au.autoDownload = false;
+    au.autoInstallOnAppQuit = true;
 
     this.bindEvents();
   }
@@ -86,7 +95,7 @@ export class UpdaterService {
    */
   async checkForUpdates(): Promise<void> {
     try {
-      await autoUpdater.checkForUpdates();
+      await getAutoUpdater().checkForUpdates();
     } catch (error) {
       logger.error('Check for updates failed:', getErrorMessage(error));
       this.sendStatus({ type: 'error', error: getErrorMessage(error) });
@@ -98,7 +107,7 @@ export class UpdaterService {
    */
   async downloadUpdate(): Promise<void> {
     try {
-      await autoUpdater.downloadUpdate();
+      await getAutoUpdater().downloadUpdate();
     } catch (error) {
       logger.error('Download update failed:', getErrorMessage(error));
       this.sendStatus({ type: 'error', error: getErrorMessage(error) });
@@ -122,7 +131,7 @@ export class UpdaterService {
       return;
     }
 
-    autoUpdater.quitAndInstall(true, true);
+    getAutoUpdater().quitAndInstall(true, true);
   }
 
   /**
@@ -189,22 +198,24 @@ export class UpdaterService {
   }
 
   private bindEvents(): void {
-    autoUpdater.on('checking-for-update', () => {
+    const au = getAutoUpdater();
+
+    au.on('checking-for-update', () => {
       logger.info('Checking for update...');
       this.sendStatus({ type: 'checking' });
     });
 
-    autoUpdater.on('update-available', (info) => {
+    au.on('update-available', (info) => {
       logger.info('Update available:', info.version);
       void this.verifyAndNotify(info);
     });
 
-    autoUpdater.on('update-not-available', () => {
+    au.on('update-not-available', () => {
       logger.info('No update available');
       this.sendStatus({ type: 'not-available' });
     });
 
-    autoUpdater.on('download-progress', (progress) => {
+    au.on('download-progress', (progress) => {
       this.sendStatus({
         type: 'downloading',
         progress: {
@@ -215,7 +226,7 @@ export class UpdaterService {
       });
     });
 
-    autoUpdater.on('update-downloaded', (info) => {
+    au.on('update-downloaded', (info) => {
       if (!this.isNewerThanCurrent(info.version)) {
         logger.warn(
           `Ignoring downloaded non-newer update. current=${app.getVersion()} downloaded=${info.version}`
@@ -231,7 +242,7 @@ export class UpdaterService {
       });
     });
 
-    autoUpdater.on('error', (error) => {
+    au.on('error', (error) => {
       logger.error('Updater error:', getErrorMessage(error));
       this.sendStatus({
         type: 'error',

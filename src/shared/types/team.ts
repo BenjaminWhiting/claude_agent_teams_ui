@@ -520,6 +520,8 @@ export interface TeamLaunchRequest {
   worktree?: string;
   /** Raw custom CLI args string, shell-split and appended to CLI command. */
   extraCliArgs?: string;
+  /** LLM provider: 'anthropic' (default) or 'bedrock'. */
+  provider?: 'anthropic' | 'bedrock';
 }
 
 export interface TeamLaunchResponse {
@@ -653,6 +655,8 @@ export interface TeamCreateRequest {
   worktree?: string;
   /** Raw custom CLI args string, shell-split and appended to CLI command. */
   extraCliArgs?: string;
+  /** LLM provider: 'anthropic' (default) or 'bedrock'. */
+  provider?: 'anthropic' | 'bedrock';
 }
 
 export interface TeamCreateConfigRequest {

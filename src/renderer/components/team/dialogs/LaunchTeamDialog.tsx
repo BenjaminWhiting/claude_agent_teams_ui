@@ -162,6 +162,10 @@ export const LaunchTeamDialog = (props: LaunchTeamDialogProps): React.JSX.Elemen
     if (stored === null) return 'opus';
     return stored === '__default__' ? '' : stored;
   });
+  const [selectedProvider, setSelectedProviderRaw] = useState<'anthropic' | 'bedrock'>(() => {
+    const stored = localStorage.getItem('team:lastSelectedProvider');
+    return stored === 'bedrock' ? 'bedrock' : 'anthropic';
+  });
   const [skipPermissions, setSkipPermissionsRaw] = useState(
     () => localStorage.getItem('team:lastSkipPermissions') !== 'false'
   );
@@ -237,6 +241,12 @@ export const LaunchTeamDialog = (props: LaunchTeamDialogProps): React.JSX.Elemen
   const setSelectedModel = (value: string): void => {
     setSelectedModelRaw(value);
     localStorage.setItem('team:lastSelectedModel', value);
+  };
+
+  const setSelectedProvider = (value: string): void => {
+    const v = value === 'bedrock' ? 'bedrock' : 'anthropic';
+    setSelectedProviderRaw(v);
+    localStorage.setItem('team:lastSelectedProvider', v);
   };
 
   const setLimitContext = (value: boolean): void => {
@@ -601,6 +611,7 @@ export const LaunchTeamDialog = (props: LaunchTeamDialogProps): React.JSX.Elemen
             skipPermissions,
             worktree: worktreeEnabled && worktreeName.trim() ? worktreeName.trim() : undefined,
             extraCliArgs: customArgs.trim() || undefined,
+            provider: selectedProvider !== 'anthropic' ? selectedProvider : undefined,
           });
           resetFormState();
           onClose();
@@ -962,6 +973,8 @@ export const LaunchTeamDialog = (props: LaunchTeamDialogProps): React.JSX.Elemen
                   <TeamModelSelector
                     value={selectedModel}
                     onValueChange={setSelectedModel}
+                    provider={selectedProvider}
+                    onProviderChange={setSelectedProvider}
                     id="dialog-model"
                   />
                   <EffortLevelSelector
@@ -1063,6 +1076,8 @@ export const LaunchTeamDialog = (props: LaunchTeamDialogProps): React.JSX.Elemen
                 <TeamModelSelector
                   value={selectedModel}
                   onValueChange={setSelectedModel}
+                  provider={selectedProvider}
+                  onProviderChange={setSelectedProvider}
                   id="dialog-model"
                 />
                 <EffortLevelSelector

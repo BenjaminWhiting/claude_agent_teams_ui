@@ -351,7 +351,7 @@ interface ProvisioningRun {
 
 type LeadActivityState = 'active' | 'idle' | 'offline';
 
-type ProvisioningAuthSource = 'anthropic_api_key' | 'anthropic_auth_token' | 'none';
+type ProvisioningAuthSource = 'anthropic_api_key' | 'anthropic_auth_token' | 'bedrock' | 'none';
 
 interface ProvisioningEnvResolution {
   env: NodeJS.ProcessEnv;
@@ -2356,7 +2356,9 @@ export class TeamProvisioningService {
     }
 
     const { authSource } = probeResult;
-    if (authSource === 'anthropic_api_key') {
+    if (authSource === 'bedrock') {
+      logger.info('Auth: using AWS Bedrock credentials');
+    } else if (authSource === 'anthropic_api_key') {
       logger.info('Auth: using explicit ANTHROPIC_API_KEY');
     } else if (authSource === 'anthropic_auth_token') {
       logger.info('Auth: using ANTHROPIC_AUTH_TOKEN mapped to ANTHROPIC_API_KEY');
@@ -3162,7 +3164,7 @@ export class TeamProvisioningService {
 
       const prompt = buildProvisioningPrompt(request);
       let child: ReturnType<typeof spawn>;
-      const { env: shellEnv } = await this.buildProvisioningEnv();
+      const { env: shellEnv } = await this.buildProvisioningEnv(request.provider);
       let mcpConfigPath: string;
       try {
         mcpConfigPath = await this.mcpConfigBuilder.writeConfigFile(request.cwd);
@@ -3511,6 +3513,7 @@ export class TeamProvisioningService {
         members: expectedMemberSpecs,
         cwd: request.cwd,
         skipPermissions: request.skipPermissions,
+        provider: request.provider,
       };
 
       // Enrich with color/displayName from config.json (always available for launched teams)
@@ -3627,7 +3630,7 @@ export class TeamProvisioningService {
         Boolean(previousSessionId)
       );
       let child: ReturnType<typeof spawn>;
-      const { env: shellEnv } = await this.buildProvisioningEnv();
+      const { env: shellEnv } = await this.buildProvisioningEnv(request.provider);
       let mcpConfigPath: string;
       try {
         mcpConfigPath = await this.mcpConfigBuilder.writeConfigFile(request.cwd);
@@ -7563,7 +7566,9 @@ export class TeamProvisioningService {
     }
   }
 
-  private async buildProvisioningEnv(): Promise<ProvisioningEnvResolution> {
+  private async buildProvisioningEnv(
+    provider: 'anthropic' | 'bedrock' = 'anthropic'
+  ): Promise<ProvisioningEnvResolution> {
     const shellEnv = await resolveInteractiveShellEnv();
     // getHomeDir() uses Electron's app.getPath('home') which handles Unicode
     // correctly on Windows. Prefer it over process.env which may be garbled.
@@ -7604,6 +7609,26 @@ export class TeamProvisioningService {
         ? { CLAUDE_CONFIG_DIR: getClaudeBasePath() }
         : {}),
       CLAUDE_CODE_EXPERIMENTAL_AGENT_TEAMS: '1',
+      // Bedrock provider — set the flag and preserve AWS credential env vars
+      ...(provider === 'bedrock'
+        ? {
+            CLAUDE_CODE_USE_BEDROCK: '1',
+            // Explicitly preserve AWS credential env vars (they are already inherited
+            // via ...process.env / ...shellEnv, but re-assert to prevent accidental
+            // overwrites by later env manipulations).
+            ...(process.env.AWS_REGION ? { AWS_REGION: process.env.AWS_REGION } : {}),
+            ...(process.env.AWS_ACCESS_KEY_ID
+              ? { AWS_ACCESS_KEY_ID: process.env.AWS_ACCESS_KEY_ID }
+              : {}),
+            ...(process.env.AWS_SECRET_ACCESS_KEY
+              ? { AWS_SECRET_ACCESS_KEY: process.env.AWS_SECRET_ACCESS_KEY }
+              : {}),
+            ...(process.env.AWS_SESSION_TOKEN
+              ? { AWS_SESSION_TOKEN: process.env.AWS_SESSION_TOKEN }
+              : {}),
+            ...(process.env.AWS_PROFILE ? { AWS_PROFILE: process.env.AWS_PROFILE } : {}),
+          }
+        : {}),
     };
 
     const controlApiBaseUrl = await this.resolveControlApiBaseUrl();
@@ -7629,6 +7654,11 @@ export class TeamProvisioningService {
         `${home}/.local/state`;
       env.XDG_CONFIG_HOME = xdgConfigHome;
       env.XDG_STATE_HOME = xdgStateHome;
+    }
+
+    // 0. Bedrock — AWS credentials handle auth, no Anthropic key needed
+    if (provider === 'bedrock') {
+      return { env, authSource: 'bedrock' };
     }
 
     // 1. Explicit ANTHROPIC_API_KEY — works with `-p` mode directly

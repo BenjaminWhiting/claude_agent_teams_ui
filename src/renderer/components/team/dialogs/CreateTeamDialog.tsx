@@ -272,6 +272,10 @@ export const CreateTeamDialog = ({
     if (stored === null) return 'opus';
     return stored === '__default__' ? '' : stored;
   });
+  const [selectedProvider, setSelectedProviderRaw] = useState<'anthropic' | 'bedrock'>(() => {
+    const stored = localStorage.getItem('team:lastSelectedProvider');
+    return stored === 'bedrock' ? 'bedrock' : 'anthropic';
+  });
   const [limitContext, setLimitContextRaw] = useState(
     () => localStorage.getItem('team:lastLimitContext') === 'true'
   );
@@ -302,6 +306,12 @@ export const CreateTeamDialog = ({
   const setSelectedModel = (value: string): void => {
     setSelectedModelRaw(value);
     localStorage.setItem('team:lastSelectedModel', value);
+  };
+
+  const setSelectedProvider = (value: string): void => {
+    const v = value === 'bedrock' ? 'bedrock' : 'anthropic';
+    setSelectedProviderRaw(v);
+    localStorage.setItem('team:lastSelectedProvider', v);
   };
 
   const setLimitContext = (value: boolean): void => {
@@ -610,6 +620,7 @@ export const CreateTeamDialog = ({
       skipPermissions,
       worktree: worktreeEnabled && worktreeName.trim() ? worktreeName.trim() : undefined,
       extraCliArgs: customArgs.trim() || undefined,
+      provider: selectedProvider !== 'anthropic' ? selectedProvider : undefined,
     }),
     [
       sanitizedTeamName,
@@ -626,6 +637,7 @@ export const CreateTeamDialog = ({
       worktreeEnabled,
       worktreeName,
       customArgs,
+      selectedProvider,
     ]
   );
 
@@ -1021,6 +1033,8 @@ export const CreateTeamDialog = ({
                       <TeamModelSelector
                         value={selectedModel}
                         onValueChange={setSelectedModel}
+                        provider={selectedProvider}
+                        onProviderChange={setSelectedProvider}
                         id="create-model"
                       />
                       <EffortLevelSelector

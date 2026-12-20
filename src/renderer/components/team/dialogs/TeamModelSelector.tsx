@@ -33,6 +33,13 @@ const GoogleIcon: React.FC<{ className?: string }> = ({ className }) => (
   </svg>
 );
 
+/** AWS — official logo (Simple Icons) */
+const AwsIcon: React.FC<{ className?: string }> = ({ className }) => (
+  <svg viewBox="0 0 24 24" fill="currentColor" className={className}>
+    <path d="M7.164 11.339c0 .29.032.526.086.697a4.44 4.44 0 0 0 .248.579c.04.064.054.129.054.182 0 .078-.049.157-.157.236l-.52.347a.395.395 0 0 1-.213.075c-.083 0-.167-.04-.248-.114a2.6 2.6 0 0 1-.294-.383 6 6 0 0 1-.253-.481c-.64.754-1.443 1.13-2.41 1.13-.689 0-1.236-.196-1.638-.588-.402-.393-.607-.916-.607-1.57 0-.695.244-1.258.743-1.685.498-.428 1.162-.642 2.005-.642.278 0 .564.021.866.059.302.038.614.1.943.17v-.598c0-.622-.131-1.058-.383-1.316-.258-.258-.694-.383-1.316-.383-.282 0-.573.033-.871.104-.299.07-.588.157-.866.268a2.3 2.3 0 0 1-.282.104.5.5 0 0 1-.118.021c-.104 0-.157-.075-.157-.232v-.405c0-.12.016-.21.054-.263a.57.57 0 0 1 .213-.157 4.4 4.4 0 0 1 1.005-.36A4.7 4.7 0 0 1 4.97 5.67c.88 0 1.525.2 1.939.6.41.401.619.966.619 1.757v2.47zm-3.33 1.242c.27 0 .549-.049.843-.147.294-.098.556-.28.775-.53.131-.157.23-.332.287-.535a2.7 2.7 0 0 0 .098-.756V10.3a6.6 6.6 0 0 0-.755-.124 6.2 6.2 0 0 0-.77-.05c-.549 0-.95.107-1.214.33-.263.222-.39.534-.39.94 0 .38.098.663.302.856.196.2.484.296.861.296zm6.59.893c-.134 0-.223-.021-.278-.07-.054-.044-.102-.147-.14-.288L8.15 6.076a1.3 1.3 0 0 1-.059-.36c0-.144.07-.222.213-.222h.81c.139 0 .236.021.282.07.055.044.098.148.134.289l1.279 5.042 1.187-5.042c.032-.147.075-.245.13-.289a.5.5 0 0 1 .29-.07h.66c.14 0 .236.022.29.07.054.044.103.148.13.289l1.202 5.103 1.316-5.103c.037-.147.083-.245.135-.289a.47.47 0 0 1 .282-.07h.769c.144 0 .217.074.217.222 0 .044-.005.089-.016.14a1.4 1.4 0 0 1-.044.224l-1.899 7.037c-.037.147-.086.244-.14.288a.46.46 0 0 1-.278.07h-.71c-.14 0-.236-.021-.29-.069-.054-.049-.103-.148-.13-.29l-1.18-4.908-1.17 4.903c-.031.147-.075.245-.13.29-.054.048-.156.069-.29.069zm10.534.263c-.425 0-.85-.05-1.266-.147-.416-.098-.74-.2-.966-.315-.14-.07-.236-.147-.271-.217a.56.56 0 0 1-.055-.236v-.422c0-.157.06-.232.167-.232a.4.4 0 0 1 .131.021c.044.016.11.049.182.08.248.112.52.2.807.262.294.062.58.093.876.093.464 0 .824-.082 1.073-.246.249-.164.378-.402.378-.706 0-.208-.065-.383-.2-.53-.134-.147-.389-.278-.755-.402l-1.085-.338c-.546-.173-.95-.428-1.2-.766a1.83 1.83 0 0 1-.383-1.13c0-.326.07-.614.213-.866a1.5 1.5 0 0 1 .579-.598 2.6 2.6 0 0 1 .833-.36c.31-.08.64-.118.985-.118.172 0 .352.01.526.032.18.027.345.059.509.098.157.044.307.089.449.14.14.054.249.108.326.165a.7.7 0 0 1 .226.236c.044.075.065.17.065.289v.39c0 .157-.059.236-.167.236a.75.75 0 0 1-.275-.086 3.3 3.3 0 0 0-1.39-.287c-.42 0-.753.066-.978.204-.226.136-.342.347-.342.642 0 .213.071.393.217.539.147.147.42.294.81.422l1.063.338c.54.173.931.415 1.166.727.236.311.35.669.35 1.063 0 .336-.069.642-.2.907a2 2 0 0 1-.573.689c-.248.196-.543.342-.886.441-.35.104-.725.157-1.127.157z" />
+  </svg>
+);
+
 /** Local — server rack icon */
 const LocalIcon: React.FC<{ className?: string }> = ({ className }) => (
   <svg viewBox="0 0 24 24" fill="none" className={className}>
@@ -72,14 +79,13 @@ interface ProviderDef {
 
 const PROVIDERS: ProviderDef[] = [
   { id: 'anthropic', label: 'Anthropic', icon: AnthropicIcon, comingSoon: false },
+  { id: 'bedrock', label: 'AWS Bedrock', icon: AwsIcon, comingSoon: false },
   { id: 'openai', label: 'OpenAI', icon: OpenAIIcon, comingSoon: true },
   { id: 'google', label: 'Google', icon: GoogleIcon, comingSoon: true },
   { id: 'local', label: 'Local', icon: LocalIcon, comingSoon: true },
 ];
 
-const ACTIVE_PROVIDER = PROVIDERS[0];
-
-// --- Model options (Anthropic only for now) ---
+// --- Model options ---
 
 const MODEL_OPTIONS = [
   { value: '', label: 'Default' },
@@ -107,16 +113,21 @@ export function computeEffectiveTeamModel(
 export interface TeamModelSelectorProps {
   value: string;
   onValueChange: (value: string) => void;
+  provider?: string;
+  onProviderChange?: (provider: string) => void;
   id?: string;
 }
 
 export const TeamModelSelector: React.FC<TeamModelSelectorProps> = ({
   value,
   onValueChange,
+  provider = 'anthropic',
+  onProviderChange,
   id,
 }) => {
   const [dropdownOpen, setDropdownOpen] = useState(false);
   const containerRef = useRef<HTMLDivElement>(null);
+  const activeProvider = PROVIDERS.find((p) => p.id === provider) ?? PROVIDERS[0];
 
   // Close dropdown on click outside
   useEffect(() => {
@@ -132,7 +143,7 @@ export const TeamModelSelector: React.FC<TeamModelSelectorProps> = ({
     return () => document.removeEventListener('mousedown', handleClickOutside);
   }, [dropdownOpen]);
 
-  const ProviderIcon = ACTIVE_PROVIDER.icon;
+  const ProviderIcon = activeProvider.icon;
 
   return (
     <div className="mb-5">
@@ -154,7 +165,7 @@ export const TeamModelSelector: React.FC<TeamModelSelectorProps> = ({
             onClick={() => setDropdownOpen(!dropdownOpen)}
           >
             <ProviderIcon className="size-3.5" />
-            <span>{ACTIVE_PROVIDER.label}</span>
+            <span>{activeProvider.label}</span>
             <ChevronDown
               className={cn(
                 'size-3 transition-transform duration-200',
@@ -207,7 +218,7 @@ export const TeamModelSelector: React.FC<TeamModelSelectorProps> = ({
           >
             {PROVIDERS.map((provider, index) => {
               const Icon = provider.icon;
-              const isActive = provider.id === ACTIVE_PROVIDER.id;
+              const isActive = provider.id === activeProvider.id;
               const isFirst = index === 0;
               const prevWasActive = index > 0 && !PROVIDERS[index - 1].comingSoon;
 
@@ -224,6 +235,7 @@ export const TeamModelSelector: React.FC<TeamModelSelectorProps> = ({
                     disabled={provider.comingSoon}
                     onClick={() => {
                       if (!provider.comingSoon) {
+                        onProviderChange?.(provider.id);
                         setDropdownOpen(false);
                       }
                     }}
